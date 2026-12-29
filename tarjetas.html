@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Tarjetas con los QR · Misión Papá Noel</title>
+<style>
+  @page { size: A4; margin: 10mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 "Segoe UI", system-ui, Arial, sans-serif; color: #17132b; background: #ecebf5; }
+  .avisos { max-width: 820px; margin: 0 auto; padding: 22px 18px 8px; }
+  .avisos h1 { font: 800 26px Georgia, serif; margin: 0 0 6px; }
+  .avisos p { margin: 6px 0; }
+  .dir { font-family: Consolas, monospace; background: #fff; border: 1px solid #c9c4e0; border-radius: 8px; padding: 6px 10px; display: inline-block; word-break: break-all; }
+  .mal { background: #ffe9e9; border: 2px solid #d62f3f; border-radius: 10px; padding: 10px 14px; margin: 10px 0; font-weight: 600; }
+  .bien { background: #e7f6ec; border: 2px solid #1f8a4c; border-radius: 10px; padding: 10px 14px; margin: 10px 0; }
+  button { font: 700 16px "Segoe UI", system-ui, sans-serif; color: #fff; background: #d62f3f; border: 0; border-radius: 10px; padding: 11px 22px; cursor: pointer; margin-top: 6px; }
+  .hoja { width: 190mm; margin: 14px auto 30px; background: #fff; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; }
+  .tarjeta { position: relative; height: 86mm; border: 1.2px dashed #9aa3b4; border-radius: 6mm; background: #fffdf7; padding: 4mm 4mm 3mm; text-align: center; break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .tarjeta.bonus { background: #fff6d8; border-color: #c9962a; }
+  .num { position: absolute; left: 4mm; top: 4mm; width: 13mm; height: 13mm; border-radius: 50%; background: #d62f3f; color: #fff; font: 900 8mm/13mm Georgia, serif; border: .4mm solid #17132b; }
+  .bonus .num { background: #f5c242; color: #17132b; }
+  .estrella { position: absolute; right: 5mm; top: 5mm; width: 7mm; height: 7mm; }
+  .qr { width: 50mm; height: 50mm; margin: 14mm auto 2mm; display: block; }
+  .qr svg { width: 100%; height: 100%; display: block; }
+  .pie { font: 700 3.5mm/1.3 Georgia, serif; color: #3a3370; }
+  @media print { body { background: #fff; } .avisos { display: none; } .hoja { margin: 0 auto; } }
+</style>
+</head>
+<body>
+<div class="avisos">
+  <h1>Tarjetas con los QR</h1>
+  <div id="estado"></div>
+  <p>Los QR de esta página llevan a: <span class="dir" id="dir"></span></p>
+  <p><b>Antes de imprimir</b>, escanea el QR número 1 de la pantalla con tu móvil: tiene que abrirse la misión. Después, en tu móvil, abre <span class="dir" id="ind"></span> y pulsa «Borrar el progreso de este móvil» si quieres dejarlo como nuevo (lo que hagas en tu móvil no afecta al de Natalia).</p>
+  <button onclick="window.print()">Imprimir las tarjetas</button>
+</div>
+<div class="hoja" id="hoja"></div>
+
+<script src="js/qr.js"></script>
+<script>
+(function () {
+  // la dirección sale sola de donde esté subida esta página
+  var base = location.href.replace(/[?#].*$/, '').replace(/[^\/]*$/, '');
+  var enInternet = /^https?:$/.test(location.protocol) && !/^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname);
+  document.getElementById('dir').textContent = base;
+  document.getElementById('ind').textContent = base + '#indice';
+  document.getElementById('estado').innerHTML = enInternet
+    ? '<div class="bien">Todo en orden: esta página está abierta desde internet, así que los QR son los definitivos.</div>'
+    : '<div class="mal">OJO: has abierto esta página desde el ordenador, no desde GitHub. Estos QR NO valen para imprimir. Sube la carpeta a GitHub y abre esta misma página desde la dirección de GitHub (termina en /tarjetas.html).</div>';
+
+  var ESTRELLA = '<svg class="estrella" viewBox="0 0 24 24"><path d="M12 1.5l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.6 5.6 21.1 7 14 1.7 9l7.2-.9z" fill="#f5c242" stroke="#8a5a06" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+  var tarjetas = [1, 2, 3, 4, 5, 6, 7].map(function (n) { return { num: String(n), ruta: '#qr' + n, pie: 'Misión: rescatar a Papá Noel' }; });
+  tarjetas.push({ num: '★', ruta: '#bonus', pie: 'QR bonus · Misión: rescatar a Papá Noel', bonus: true });
+
+  document.getElementById('hoja').innerHTML = tarjetas.map(function (t) {
+    var texto = base + t.ruta, q;
+    // nivel Q (aguanta mejor un papel arrugado) si el dibujo no sale demasiado fino; si no, nivel M
+    try { q = QR.crear(texto, 'Q'); } catch (e) { q = null; }
+    var nivel = q && q.version <= 6 ? 'Q' : 'M';
+    return '<div class="tarjeta' + (t.bonus ? ' bonus' : '') + '"><div class="num">' + t.num + '</div>' + ESTRELLA +
+      '<div class="qr" title="' + texto + '">' + QR.svg(texto, { nivel: nivel, margen: 3 }) + '</div><div class="pie">' + t.pie + '</div></div>';
+  }).join('');
+})();
+</script>
+</body>
+</html>
